@@ -1,5 +1,5 @@
 import { DayRecord, GoalKey, GoalRecord, Status } from '../types'
-import { allMissionDates, todayIso } from '../lib/dates'
+import { allMissionDates, todayIso, period, missionFor } from '../lib/dates'
 import { computeOverallStatus } from '../lib/status'
 
 /** Deterministic, seeded synthetic dataset — same output every run — used only by the
@@ -14,7 +14,7 @@ function seededRandom(seed: number) {
 
 function goalRecord(goal: GoalKey, status: Status): GoalRecord {
   const rec: GoalRecord = { goal, status, excuseReason: status === 'yellow' ? 'work' : null }
-  if (goal === 'discipline') rec.disciplinePornFree = status !== 'red'
+  if (goal === 'discipline') rec.disciplineMet = status !== 'red'
   if (goal === 'fitness') rec.fitness = { workoutDone: status !== 'red', steps: 4000 + Math.floor(Math.random() * 6000), weight: null }
   if (goal === 'pm') rec.pm = { meaningfulProgress: status === 'red' ? 'not_done' : 'done', applicationCount: status === 'red' ? 0 : 1 }
   if (goal === 'python') rec.python = { meaningfulProgress: status === 'red' ? 'not_done' : 'done', learningMinutes: status === 'red' ? 0 : 30 + Math.floor(Math.random() * 60) }
@@ -29,7 +29,8 @@ export function getDemoDayRecords(): DayRecord[] {
   const today = todayIso()
   const goals: GoalKey[] = ['discipline', 'fitness', 'pm', 'python']
 
-  cached = allMissionDates()
+  cached = Array.from({ length: missionFor(today).year - 2025 }, (_, i) => period(2026+i))
+    .flatMap(range => allMissionDates(range))
     .filter((d) => d <= today)
     .map((date) => {
       const dayGoals: DayRecord['goals'] = {}
